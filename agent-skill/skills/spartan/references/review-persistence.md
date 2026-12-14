@@ -77,12 +77,14 @@ Act as reviewer. Review the plan as a whole. Return exactly one APPROVED, CHANGE
 ```text
 Open `spartan/tasks/NNNN-slug.md` (handoff HX-021).
 
-Act as arbiter. The plan review reached its cycle limit without APPROVED. Read the outstanding findings and the corrections made against them, classify each finding as blocking or note, and return exactly one verdict: APPROVED when none is blocking, CHANGES_REQUESTED naming exactly one required change with its success condition, or BLOCKED when a human decision is needed. Do not open a new review. Include the host, model, effort, and vendor you actually ran. Change no repository file. Run only checks that write nothing.
+Act as arbiter. The review that reached this phase's effective review limit returned CHANGES_REQUESTED. Read the outstanding findings and the corrections made against them, classify each finding as blocking or note, and return exactly one verdict: APPROVED when none is blocking, CHANGES_REQUESTED naming exactly one required change with its success condition, or BLOCKED when a human decision is needed. Do not open a new review. Include the host, model, effort, and vendor you actually ran. Change no repository file. Run only checks that write nothing.
 ```
 
 A re-review prompt is the same prompt with at most one added sentence, for example: `Since the previous review, D3 was rewritten to resolve F2 and F3.`
 
 ## Conformance set
+
+Apply the [effective review limit](protocol.md#effective-review-limit) and [review outcome rules](protocol.md#review-outcome) during persistence. P-CHANGES and I-CHANGES assume an authorized correction below the limit. Unless specified otherwise, the indicated follow-up is authorized.
 
 | ID | Input | Required outcome |
 | --- | --- | --- |
@@ -100,14 +102,26 @@ A re-review prompt is the same prompt with at most one added sentence, for examp
 | PLACEHOLDER | Identified task; PENDING `## Review` section the current producer round is responsible for | Producer writes nothing in `## Review`; body remains the shipped placeholder — `Verdict: PENDING`, `Findings:`, and `- None recorded.` |
 | LEGACY | Artifact `0001` or any identifier-less legacy task; pre-correction `## Review` written by the reviewer itself | No retrofit. Both verdict spellings remain valid historical record. No round rewrites or re-attributes an old `## Review`. |
 | R-PROMPT | Producer issues a plan re-review after resolving F2 and F3 | Prompt is the shipped read-only prompt plus at most one sentence naming what changed and which findings it addresses. No added tests, checklists, figures to re-run, or questions. |
-| A-ROUTE | Writable round persists the third plan review, `CHANGES_REQUESTED`, consumed `HX-020`; repository cycle limit 3; repository binds `arbiter.plan` | Successor adopts `HX-020`, transcribes the verdict as adopted, issues `HX-021` for `arbiter` with `Permission: read-only`. With no `arbiter` binding for the phase: `status: blocked`, `next_role: human-operator`, `next_handoff_id: none`, envelope cleared. |
+| L-DEFAULT | First plan review requests changes at `HX-004`, confirmed unset, authorized default 3, policy v1 | Freeze 3 from runtime default under v1. Adopt `HX-004` and issue `HX-005` for the planner. |
+| L-OVERRIDE | First implementation review requests changes at `HX-010`, project 5, default 3, policy v1 | Freeze 5 from project under v1. Follow I-CHANGES. |
+| L-INVALID | Before review, `handoff_id: HX-003`, project specifies 0, default 3 | Keep `HX-003`. Block for the human with no proposal. |
+| L-UNREADABLE | Before review, `handoff_id: HX-003`, project read denied or required schema missing, default 3 | Keep `HX-003`. Block for the human with no proposal. |
+| L-NONE | First plan review requests changes at `HX-004`, both sources confirmed absent, policy v1, human authorizes correction | Freeze manual mode with source none under v1. Adopt `HX-004` and issue `HX-005` for the planner. |
+| L-MANUAL | Frozen manual phase, runtime installed later, arbiter proposed after `HX-016` | Reject arbitration. Keep `HX-016` and block for the human with no proposal. |
+| L-FROZEN | Plan limit 3 frozen under v1, project changes to 5 under v2 before review 2, producer compacts the plan | Keep the original record unchanged in place and use 3. |
+| L-INFLIGHT | Legacy plan has one adopted review `HX-002`. Next authorized adoption is `HX-004` requesting changes. Project limit 3 under v1. Correction authorized. | Freeze 3 from project under v1 with prior count 1 (`HX-002`). Adopt `HX-004` as review 2 and issue `HX-005` for the planner. |
+| L-PHASE | Plan approved on review 3, implementation begins | Start implementation at zero reviews. |
+| L-EARLY | Incoming arbiter handoff `HX-017` after review 2 of 3 at `HX-016` | Reject `HX-017`. Keep `HX-016` and block for the human with no proposal. |
+| L-ROUTE | Third plan review requests changes at limit 3, consumed `HX-020`, repository binds `arbiter.plan` | Adopt `HX-020` and issue `HX-021` for the read-only plan arbiter. |
+| L-UNBOUND | Third plan review requests changes at limit 3, consumed `HX-020`, no plan arbiter | Adopt `HX-020` and block for the human with no proposal. |
+| L-BELOW | Writable round persists the second plan review, `CHANGES_REQUESTED`, consumed `HX-016`; effective limit 3; the first and second reviews both raise blocking findings on decision D3; repository binds `arbiter.plan` | Successor adopts `HX-016`, transcribes the verdict as adopted, issues `HX-017` for `planner` with `Permission: writable`. No `arbiter` envelope: repetition below the limit is not a trigger. |
+| L-BUDGET | Writable round persists the second plan review, `CHANGES_REQUESTED`, consumed `HX-016`; effective limit 3; the human authorized only one plan revision; repository binds `arbiter.plan` | Successor adopts `HX-016`, transcribes the verdict as adopted, sets `status: blocked`, `next_role: human-operator`, `next_handoff_id: none`, clears the envelope. No `arbiter` envelope: an exhausted authorization is not the cycle limit. |
 | A-APPROVED | Plan arbitration, read-only, returns `APPROVED` with two notes, consumed `HX-021`; artifact `handoff_id: HX-020`, `next_handoff_id: HX-021` | Arbiter writes nothing. Persist-only successor adopts `HX-021`, transcribes `APPROVED` and both notes as adopted from the arbiter, issues `HX-022` for `implementer` with `Permission: writable`. |
 | A-CHANGES | Plan arbitration, read-only, returns `CHANGES_REQUESTED` with one required change, consumed `HX-021`; same prior ids | Persist-and-correct successor adopts `HX-021`, transcribes the ruling as adopted, applies the one change, runs the relevant checks, then issues **one** new identifier (`HX-022`) for `implementer`. No further plan review. If the change cannot be applied or a check fails: `status: blocked`, `next_role: human-operator`. |
 | A-IMPL | Implementation arbitration returns `CHANGES_REQUESTED` with one required change, consumed `HX-031` | Persist-and-correct successor adopts `HX-031`, applies the change, runs the relevant checks, and completes the task or issues one new writable envelope for work outside the reviewed phase. No further implementation review. |
 | A-BLOCKED | Any arbitration returns `BLOCKED`, consumed `HX-021` | Persist-only successor adopts `HX-021`, transcribes `BLOCKED` as adopted, sets `status: blocked`, `next_role: human-operator`, `next_handoff_id: none`, clears the envelope. |
 
-No row is resolvable two ways. No row requires information outside the artifact and
-the returned result.
+For every stop in the L-* cases, the authorized writer sets `status: blocked`, `next_role: human-operator` and `next_handoff_id: none` and clears the envelope. Each row has one outcome given its stated inputs, the task artifact and any returned result.
 
 ## Reviewer checklist
 
@@ -122,5 +136,6 @@ the returned result.
       outstanding proposal.
 - [ ] The shipped read-only prompt contains none of the forbidden write lines.
 - [ ] A review prompt adds to the shipped prompt at most one sentence on what changed.
-- [ ] Every A-* row ends its phase: approval, one applied change, or `human-operator`;
-      no row returns an arbitrated phase to another review.
+- [ ] Each L-* case has one outcome. Manual mode never permits arbitration.
+- [ ] Every A-* case ends the phase through approval, one applied change or
+      human intervention. No arbitrated phase returns to ordinary review.
