@@ -110,7 +110,16 @@ Apply the [effective review limit](protocol.md#effective-review-limit) and [revi
 | L-MANUAL | Frozen manual phase, runtime installed later, arbiter proposed after `HX-016` | Reject arbitration. Keep `HX-016` and block for the human with no proposal. |
 | L-FROZEN | Plan limit 3 frozen under v1, project changes to 5 under v2 before review 2, producer compacts the plan | Keep the original record unchanged in place and use 3. |
 | L-INFLIGHT | Legacy plan has one adopted review `HX-002`. Next authorized adoption is `HX-004` requesting changes. Project limit 3 under v1. Correction authorized. | Freeze 3 from project under v1 with prior count 1 (`HX-002`). Adopt `HX-004` as review 2 and issue `HX-005` for the planner. |
-| L-PHASE | Plan approved on review 3, implementation begins | Start implementation at zero reviews. |
+| L-LEGACY | Authorized reviewer directly recorded a verified `CHANGES_REQUESTED` at `HX-002`. A later entry copies that result. | Count one review on migration and on retry. Keep the original attribution. |
+| L-NO-ID | One verified, authorized legacy review requesting changes predates IDs. Its original evidence is uniquely identifiable. | Count once by evidence reference. Do not mint an ID. |
+| L-CONFLICT | Two records disagree on the verdict for the same review. | Stop for the human without guessing the count. |
+| L-EXCLUDED | A verified legacy reviewer recorded `BLOCKED`. | Preserve attribution and stop for the human. Spend no cycle. |
+| L-PHASE | Plan approved on review 3 at `HX-006`, implementation authorized | Adopt `HX-006`, issue `HX-007` for the implementer and start implementation at zero reviews. |
+| L-RAISE | After review 2 of 3 the operator records a change to 5 in this task. The runtime restarts. | Retain both records and count 2. Three reviews remain subject to authorization. |
+| L-LOWER | After review 2 of 5 the operator sets the limit to 2 or 1. | Stop for the human. No retroactive arbitration. |
+| L-PENDING | During review 2 of 5 the operator requests limit 3. Review 2 requests changes. | Persist review 2 under 5. Apply 3 prospectively with count 2. |
+| L-INVALID-CHANGE | An operator enters 0 for an active limit of 3. | Retain 3 and stop for the human. |
+| L-CLOSED | Operator requests a higher limit after phase approval. | Keep the phase closed and preserve its record. |
 | L-EARLY | Incoming arbiter handoff `HX-017` after review 2 of 3 at `HX-016` | Reject `HX-017`. Keep `HX-016` and block for the human with no proposal. |
 | L-ROUTE | Third plan review requests changes at limit 3, consumed `HX-020`, repository binds `arbiter.plan` | Adopt `HX-020` and issue `HX-021` for the read-only plan arbiter. |
 | L-UNBOUND | Third plan review requests changes at limit 3, consumed `HX-020`, no plan arbiter | Adopt `HX-020` and block for the human with no proposal. |
@@ -136,6 +145,6 @@ For every stop in the L-* cases, the authorized writer sets `status: blocked`, `
       outstanding proposal.
 - [ ] The shipped read-only prompt contains none of the forbidden write lines.
 - [ ] A review prompt adds to the shipped prompt at most one sentence on what changed.
-- [ ] Each L-* case has one outcome. Manual mode never permits arbitration.
+- [ ] Verify [legacy counts](protocol.md#legacy-review-counting) and [manual changes](protocol.md#manual-phase-changes) against the task history. Each L-* case has one outcome. Manual mode never permits arbitration.
 - [ ] Every A-* case ends the phase through approval, one applied change or
       human intervention. No arbitrated phase returns to ordinary review.

@@ -208,7 +208,7 @@ A review loop exists to converge on work that meets its goal, not to exhaust eve
 - From the second review of the same phase on, a reviewer checks whether each earlier blocking finding is resolved and whether its correction broke anything else. A new finding in text or code the correction did not touch is reported only when it is blocking.
 - A correction round fixes a finding by deleting or tightening the text or code the finding names before adding any. When a fix must add a decision, criterion, or mechanism, the round says why.
 
-Plan and implementation reviews have independent limits and counts. Each phase starts at zero. Count each distinct adopted reviewer handoff for that phase once. Corrections, arbitration, incomplete results and `BLOCKED` do not spend a cycle. A `BLOCKED` verdict stops for the `human-operator`.
+Plan and implementation reviews have independent limits and counts. Each phase starts at zero. Count each distinct adopted reviewer handoff for that phase once. During migration also count [eligible legacy reviews](#legacy-review-counting). Corrections, arbitration, incomplete results and `BLOCKED` do not spend a cycle. A `BLOCKED` verdict stops for the `human-operator`.
 
 #### Effective review limit
 
@@ -218,14 +218,28 @@ Resolve each phase independently before its first review, in this order:
 2. If the project leaves the limit unset and no authorized default exists, record **manual mode**. A human may continue reviews without a numeric limit. No review count triggers arbitration.
 3. An invalid value or an unverifiable source needed for resolution MUST stop the task for the human. A missing required schema, failed read or denied permission never establishes absence. A manual project that declares no configuration mechanism needs no runtime or schema.
 
-The authorized writer MUST freeze one record per phase in `## Decisions` no later than persistence of its first review. Record the phase, limit (or manual mode), source and policy version (a stable identifier for the resolution rules). Examples:
+The authorized writer MUST freeze an initial record for each phase in `## Decisions` no later than persistence of its first review. Record the phase, limit (or manual mode), source and policy version (a stable identifier for the resolution rules). Examples:
 
 - `Plan review limit: 3 (source: runtime default, policy: review-v1)`
 - `Implementation review limit: manual (source: none, policy: review-v1)`
 
-This is protected task state, exempt from plan scope, correction edits and compaction. While the phase is open, no round may edit, move, compact, remove or replace the record. Reuse it across restarts, configuration changes and runtime installation.
+The initial record and any [manual changes](#manual-phase-changes) are protected task state. Plan edits, corrections and compaction MUST preserve them in place. Project configuration changes apply only to new review phases. Restarts and runtime installation leave an open phase's recorded policy intact.
 
-**Phases already in progress.** Only a phase that predates this rule and lacks a frozen record may adopt it at the next authorized persistence. Verify the adopted review history, resolve the policy as above and freeze it with the prior count and counted handoff IDs. Count any newly adopted review once, separately. Preserve earlier outcomes and authorizations. Never reset the count or issue a retroactive arbitration. If history is uncertain, a required record is missing or the prior count already exhausts the new limit, stop for the human before further review.
+#### Legacy review counting
+
+**Phases already in progress.** Only a phase that predates policy freezing and lacks a frozen record may adopt it at the next authorized persistence. Verify the phase history and freeze the resolved policy with the prior count and the references counted below. Count any newly adopted review once, separately. Preserve earlier outcomes and authorizations. Never reset the count or issue a retroactive arbitration. If history is uncertain, a required record is missing or the prior count already exhausts the new limit, stop for the human before further review.
+
+During migration, count a review recorded directly by an authorized legacy reviewer exactly once under the same cycle rules as an adopted review. Verify the reviewer's identity and authority, the task and phase, the verdict and the supporting evidence. Preserve the original authorship and wording. Do not relabel the entry as adopted or change how new read-only reviews are persisted.
+
+Use the task, phase and handoff ID to identify the review. If a legacy entry predates IDs, cite a unique, stable reference to the original evidence without inventing an ID. Count copies, later adoptions and migration retries only once. If identity, evidence or conflicting accounts prevent a reliable count, stop for the human.
+
+#### Manual phase changes
+
+Only the human operator may change the effective policy of an open phase. Record the change explicitly in that task's `## Decisions` as a separate entry. Include the phase, operator, reason, previous and new settings, policy version, consumed count and the review boundary where the change takes effect. Use `human override` as the new source. Preserve the original record, every earlier change and all review and decision history.
+
+Apply the latest valid entry only to future reviews. Finish and persist any review in flight under its existing policy before applying the change. Never revise a prior outcome, reopen a closed phase, undo a pending or completed arbitration, reset counts or extend an independent authorization. A change alone issues no handoff.
+
+A new setting must be manual mode or a positive integer. If a new numeric limit is at or below the consumed count, stop for the human without arbitration. If the change is invalid or ambiguous, retain the previous policy and stop for the human. Only a subsequent review under the new limit can trigger arbitration.
 
 #### Review outcome
 
@@ -235,7 +249,7 @@ An approval advances the phase. An experiment budget or limited human grant cann
 - Below the effective limit, return the work to its producer if authorized. Repeated findings on the same decision never trigger arbitration.
 - Only the review that reaches the effective limit can send the phase to its bound `arbiter`. Without a binding or authority to proceed, stop for the `human-operator`.
 
-Before issuing or accepting an arbitration handoff, verify the phase binding, the frozen limit, and the task's adopted history. The count must equal the limit and the final review must have requested changes. Reject a premature, repeated or unverifiable arbitration. On a stop, the authorized writer records `status: blocked`, `next_role: human-operator`, clears the proposal and sets `next_handoff_id: none`.
+Before issuing or accepting an arbitration handoff, verify the phase binding, the effective limit for that review, and the phase history, including migrated reviews. The count must equal the limit and the final review must have requested changes. Reject a premature, repeated or unverifiable arbitration. On a stop, the authorized writer records `status: blocked`, `next_role: human-operator`, clears the proposal and sets `next_handoff_id: none`.
 
 An `arbiter` round settles that loop from fresh context. It reads the artifact, the outstanding findings, and the corrections made against them; it classifies every outstanding finding as blocking or note; and it returns exactly one verdict:
 
