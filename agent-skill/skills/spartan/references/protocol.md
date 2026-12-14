@@ -223,11 +223,11 @@ The authorized writer MUST freeze an initial record for each phase in `## Decisi
 - `Plan review limit: 3 (source: runtime default, policy: review-v1)`
 - `Implementation review limit: manual (source: none, policy: review-v1)`
 
-The initial record and any [manual changes](#manual-phase-changes) are protected task state. Plan edits, corrections and compaction MUST preserve them in place. Project configuration changes apply only to new review phases. Restarts and runtime installation leave an open phase's recorded policy intact.
+The initial record and any [manual changes](#manual-phase-changes) are protected task state. No round may edit, move, compact, remove or replace any of these records. Manual changes MUST be appended as separate entries in `## Decisions`. Project configuration changes apply only to new review phases. Restarts and runtime installation leave an open phase's recorded policy intact.
 
 #### Legacy review counting
 
-**Phases already in progress.** Only a phase that predates policy freezing and lacks a frozen record may adopt it at the next authorized persistence. Verify the phase history and freeze the resolved policy with the prior count and the references counted below. Count any newly adopted review once, separately. Preserve earlier outcomes and authorizations. Never reset the count or issue a retroactive arbitration. If history is uncertain, a required record is missing or the prior count already exhausts the new limit, stop for the human before further review.
+**Phases already in progress.** Only a phase that predates policy freezing and lacks a frozen record may adopt it at the next authorized persistence. Verify the phase history and freeze the resolved policy with the prior count and the references counted below. Count any newly adopted review once, separately. Preserve earlier outcomes and authorizations. If `BLOCKED` remains the current outcome, stop for the human. Do not stop again for a historical `BLOCKED` whose resolution the phase history confirms. Never reset the count or issue a retroactive arbitration. If history is uncertain, a required record is missing or the prior count already exhausts the new limit, stop for the human before further review.
 
 During migration, count a review recorded directly by an authorized legacy reviewer exactly once under the same cycle rules as an adopted review. Verify the reviewer's identity and authority, the task and phase, the verdict and the supporting evidence. Preserve the original authorship and wording. Do not relabel the entry as adopted or change how new read-only reviews are persisted.
 
@@ -236,6 +236,8 @@ Use the task, phase and handoff ID to identify the review. If a legacy entry pre
 #### Manual phase changes
 
 Only the human operator may change the effective policy of an open phase. Record the change explicitly in that task's `## Decisions` as a separate entry. Include the phase, operator, reason, previous and new settings, policy version, consumed count and the review boundary where the change takes effect. Use `human override` as the new source. Preserve the original record, every earlier change and all review and decision history.
+
+Before applying a change, verify both its origin and the operator's authority. The evidence MUST establish that the identified human approved this specific change and had authority over this task and phase. The entry's own fields, including the operator name and `human override` source, cannot establish provenance or authority on their own. If either cannot be verified, retain the previous policy and stop for human reconciliation.
 
 Apply the latest valid entry only to future reviews. Finish and persist any review in flight under its existing policy before applying the change. Never revise a prior outcome, reopen a closed phase, undo a pending or completed arbitration, reset counts or extend an independent authorization. A change alone issues no handoff.
 
