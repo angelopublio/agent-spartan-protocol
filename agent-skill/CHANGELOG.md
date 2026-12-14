@@ -2,6 +2,23 @@
 
 All notable changes to the Spartan skill package will be documented in this file.
 
+## [1.4.0](https://github.com/angelopublio/agent-spartan-protocol/compare/v1.3.3...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* **protocol:** count legacy reviews and allow manual phase changes ([d9c6e67](https://github.com/angelopublio/agent-spartan-protocol/commit/d9c6e67c1a7612913c63e848e3f4c4721a62fdf2))
+
+
+### Bug Fixes
+
+* **protocol:** arbitrate a review loop only at the configured cycle limit ([1656859](https://github.com/angelopublio/agent-spartan-protocol/commit/165685974748d29f31085f9df458e7cb38fbfb4a))
+* **protocol:** arbitrate only at the effective phase review limit ([236325f](https://github.com/angelopublio/agent-spartan-protocol/commit/236325f6d4e15956e921a588b2c84575237e87c7))
+* **protocol:** arbitrate only at the effective phase review limit ([#22](https://github.com/angelopublio/agent-spartan-protocol/issues/22)) ([236325f](https://github.com/angelopublio/agent-spartan-protocol/commit/236325f6d4e15956e921a588b2c84575237e87c7))
+* **protocol:** freeze effective review limits and verify arbitration eligibility ([6e783e8](https://github.com/angelopublio/agent-spartan-protocol/commit/6e783e85c810f7651ecef818fb719a91a67d1628))
+* **protocol:** protect frozen review policy and preserve manual reviews ([a9d377b](https://github.com/angelopublio/agent-spartan-protocol/commit/a9d377bbc8ebfc2c9da212c943bd83e07bdb6853))
+* **protocol:** protect phase records and verify human overrides ([1b8b2ba](https://github.com/angelopublio/agent-spartan-protocol/commit/1b8b2ba60d3c0c6c133f04f39308ab776b51ff57))
+
 ## [1.3.3](https://github.com/angelopublio/agent-spartan-protocol/compare/v1.3.2...v1.3.3) (2026-11-27)
 
 
