@@ -208,12 +208,24 @@ A review loop exists to converge on work that meets its goal, not to exhaust eve
 - From the second review of the same phase on, a reviewer checks whether each earlier blocking finding is resolved and whether its correction broke anything else. A new finding in text or code the correction did not touch is reported only when it is blocking.
 - A correction round fixes a finding by deleting or tightening the text or code the finding names before adding any. When a fix must add a decision, criterion, or mechanism, the round says why.
 
-A phase's review loop ends without `APPROVED` only when the review that reaches the repository's configured cycle limit for that phase returns `CHANGES_REQUESTED`. The repository's instructions configure that limit per phase as a positive integer, and the limit counts reviews of the phase, not handoffs. Then, and only then, the next role is `arbiter` when the repository's instructions bind one for that phase, and `human-operator` otherwise.
+Plan and implementation reviews have independent limits and counts. Each phase starts at zero. Count each distinct adopted reviewer handoff for that phase once. Corrections, arbitration, incomplete results and `BLOCKED` do not spend a cycle. A `BLOCKED` verdict stops for the `human-operator`.
 
-- Below the limit, `CHANGES_REQUESTED` returns the work to its producer, even when consecutive reviews return blocking findings on the same decision. Repetition is not a trigger for arbitration.
-- A repository that configures no limit for a phase has no arbitration for that phase; the human decides when its loop stops.
-- A `BLOCKED` verdict is not a cycle that reaches the limit. It sends the task to `human-operator` at any point.
-- An authorization that allows fewer rounds than the limit, such as an experiment's correction budget or a human's one-time grant, is not a cycle limit. When it runs out below the limit, the next role is `human-operator`, never `arbiter`.
+#### Effective review limit
+
+Resolve the limit separately for each phase before its first review:
+
+1. Use the project's explicit positive integer for that phase. Only a confirmed unset value permits inheritance from a runtime default declared by a tool the project's instructions authorize to run the loop.
+2. If the selected value is invalid, neither source supplies a limit, or the configuration cannot be verified (including missing schema or denied access), mark the task `blocked` for the `human-operator`. Never infer an unset value from a failed read.
+3. The authorized writer MUST freeze the result in the task's `## Decisions` no later than persistence of the first review of that phase. Record the phase, effective limit, source and policy version (a stable identifier for the rules used to resolve it). Example: `Plan review limit: 3 (source: runtime default, policy: review-v1)`. Use that record through restarts and later configuration changes. If an existing phase's record cannot be established, stop for the human.
+
+#### Review outcome
+
+An approval advances the phase. For `CHANGES_REQUESTED`:
+
+- Below the effective limit, return the work to its producer if authorized. Repeated findings on the same decision never trigger arbitration. An experiment budget or a limited human grant cannot change the limit. If authorization runs out, stop for the `human-operator`.
+- Only the review that reaches the effective limit can send the phase to its bound `arbiter`. Without a binding or authority to proceed, stop for the `human-operator`.
+
+Before issuing or accepting an arbitration handoff, verify the phase binding, the frozen limit, and the task's adopted history. The count must equal the limit and the final review must have requested changes. Reject a premature, repeated or unverifiable arbitration. On a stop, the authorized writer records `status: blocked`, `next_role: human-operator`, clears the proposal and sets `next_handoff_id: none`.
 
 An `arbiter` round settles that loop from fresh context. It reads the artifact, the outstanding findings, and the corrections made against them; it classifies every outstanding finding as blocking or note; and it returns exactly one verdict:
 
