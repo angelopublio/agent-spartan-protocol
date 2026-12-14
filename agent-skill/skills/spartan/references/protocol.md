@@ -93,7 +93,7 @@ The artifact MUST NOT become:
 - a projection of another source of state;
 - an executable state machine.
 
-Stale detail SHOULD be compacted when it no longer helps the next round. Evidence SHOULD identify the command or observation and the outcome, not reproduce unbounded output.
+Except for the [frozen phase record](#effective-review-limit), stale detail SHOULD be compacted when it no longer helps the next round. Evidence SHOULD identify the command or observation and the outcome, not reproduce unbounded output.
 
 The artifact MUST NOT contain credentials, tokens, private keys, session material, or unnecessary personal data. When evidence could expose sensitive content, record a safe description and the outcome instead.
 
@@ -101,7 +101,7 @@ The artifact MUST NOT contain credentials, tokens, private keys, session materia
 
 A plan describes the work; it does not do it.
 
-- The Objective states the goal in one sentence, together with the smallest deliverable that meets it. Decisions cover only choices the implementer cannot make alone; everything else is left to the implementer.
+- The Objective states the goal in one sentence, together with the smallest deliverable that meets it. Apart from the [frozen phase record](#effective-review-limit), Decisions cover only choices the implementer cannot make alone; everything else is left to the implementer.
 - A plan MUST NOT pre-compute the work. Figures measured from data, such as counts, sizes, or totals, are produced during implementation by a committed script or a recorded command that the implementation review can re-run. Neither a decision nor an acceptance criterion asserts a measured figure. A figure the human supplies is an input and MAY appear in the decision that uses it.
 - Observations outside the task's goal, such as design, navigation, content quality, or tooling, go to the `## Notes for the human` section. They never become decisions, criteria, or blocking findings.
 
@@ -212,17 +212,27 @@ Plan and implementation reviews have independent limits and counts. Each phase s
 
 #### Effective review limit
 
-Resolve the limit separately for each phase before its first review:
+Resolve each phase independently before its first review, in this order:
 
-1. Use the project's explicit positive integer for that phase. Only a confirmed unset value permits inheritance from a runtime default declared by a tool the project's instructions authorize to run the loop.
-2. If the selected value is invalid, neither source supplies a limit, or the configuration cannot be verified (including missing schema or denied access), mark the task `blocked` for the `human-operator`. Never infer an unset value from a failed read.
-3. The authorized writer MUST freeze the result in the task's `## Decisions` no later than persistence of the first review of that phase. Record the phase, effective limit, source and policy version (a stable identifier for the rules used to resolve it). Example: `Plan review limit: 3 (source: runtime default, policy: review-v1)`. Use that record through restarts and later configuration changes. If an existing phase's record cannot be established, stop for the human.
+1. Use the project's explicit positive integer for the phase. Only a confirmed unset value permits inheritance of a positive integer default declared by a tool the project authorizes to run the loop.
+2. If the project leaves the limit unset and no authorized default exists, record **manual mode**. A human may continue reviews without a numeric limit. No review count triggers arbitration.
+3. An invalid value or an unverifiable source needed for resolution MUST stop the task for the human. A missing required schema, failed read or denied permission never establishes absence. A manual project that declares no configuration mechanism needs no runtime or schema.
+
+The authorized writer MUST freeze one record per phase in `## Decisions` no later than persistence of its first review. Record the phase, limit (or manual mode), source and policy version (a stable identifier for the resolution rules). Examples:
+
+- `Plan review limit: 3 (source: runtime default, policy: review-v1)`
+- `Implementation review limit: manual (source: none, policy: review-v1)`
+
+This is protected task state, exempt from plan scope, correction edits and compaction. While the phase is open, no round may edit, move, compact, remove or replace the record. Reuse it across restarts, configuration changes and runtime installation.
+
+**Phases already in progress.** Only a phase that predates this rule and lacks a frozen record may adopt it at the next authorized persistence. Verify the adopted review history, resolve the policy as above and freeze it with the prior count and counted handoff IDs. Count any newly adopted review once, separately. Preserve earlier outcomes and authorizations. Never reset the count or issue a retroactive arbitration. If history is uncertain, a required record is missing or the prior count already exhausts the new limit, stop for the human before further review.
 
 #### Review outcome
 
-An approval advances the phase. For `CHANGES_REQUESTED`:
+An approval advances the phase. An experiment budget or limited human grant cannot change the policy. If authorization for a correction or arbitration is exhausted, stop for the `human-operator`. For `CHANGES_REQUESTED`:
 
-- Below the effective limit, return the work to its producer if authorized. Repeated findings on the same decision never trigger arbitration. An experiment budget or a limited human grant cannot change the limit. If authorization runs out, stop for the `human-operator`.
+- In manual mode, the human decides whether to authorize another correction. Never issue or accept an arbitration handoff in this mode.
+- Below the effective limit, return the work to its producer if authorized. Repeated findings on the same decision never trigger arbitration.
 - Only the review that reaches the effective limit can send the phase to its bound `arbiter`. Without a binding or authority to proceed, stop for the `human-operator`.
 
 Before issuing or accepting an arbitration handoff, verify the phase binding, the frozen limit, and the task's adopted history. The count must equal the limit and the final review must have requested changes. Reject a premature, repeated or unverifiable arbitration. On a stop, the authorized writer records `status: blocked`, `next_role: human-operator`, clears the proposal and sets `next_handoff_id: none`.
