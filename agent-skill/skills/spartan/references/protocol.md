@@ -208,7 +208,12 @@ A review loop exists to converge on work that meets its goal, not to exhaust eve
 - From the second review of the same phase on, a reviewer checks whether each earlier blocking finding is resolved and whether its correction broke anything else. A new finding in text or code the correction did not touch is reported only when it is blocking.
 - A correction round fixes a finding by deleting or tightening the text or code the finding names before adding any. When a fix must add a decision, criterion, or mechanism, the round says why.
 
-When a phase's review loop ends without `APPROVED` because the repository's cycle limit for that phase is reached, or because two consecutive reviews of that phase return blocking findings on the same decision, the next role is `arbiter` when the repository's instructions bind one for that phase, and `human-operator` otherwise.
+A phase's review loop ends without `APPROVED` only when the review that reaches the repository's configured cycle limit for that phase returns `CHANGES_REQUESTED`. The repository's instructions configure that limit per phase as a positive integer, and the limit counts reviews of the phase, not handoffs. Then, and only then, the next role is `arbiter` when the repository's instructions bind one for that phase, and `human-operator` otherwise.
+
+- Below the limit, `CHANGES_REQUESTED` returns the work to its producer, even when consecutive reviews return blocking findings on the same decision. Repetition is not a trigger for arbitration.
+- A repository that configures no limit for a phase has no arbitration for that phase; the human decides when its loop stops.
+- A `BLOCKED` verdict is not a cycle that reaches the limit. It sends the task to `human-operator` at any point.
+- An authorization that allows fewer rounds than the limit, such as an experiment's correction budget or a human's one-time grant, is not a cycle limit. When it runs out below the limit, the next role is `human-operator`, never `arbiter`.
 
 An `arbiter` round settles that loop from fresh context. It reads the artifact, the outstanding findings, and the corrections made against them; it classifies every outstanding finding as blocking or note; and it returns exactly one verdict:
 

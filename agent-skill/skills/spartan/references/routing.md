@@ -40,7 +40,7 @@ When uncertain between two levels, choose the higher level and record why. Risk 
 | Architecture or broad-impact decision | Planner, implementer, independent-reviewer, verifier as needed |
 | Security, authentication, authorization, or migration | Planning plus independent review; cross-vendor review is preferred when available |
 | Read-only investigation | Investigator in the current host; add a second review only for material uncertainty |
-| Review loop reached its cycle limit, or two reviews in a row hit the same decision | `arbiter` when the repository binds one for that phase, preferably from a vendor independent of producer and reviewer; otherwise `human-operator` |
+| The review that reaches the repository's configured cycle limit for the phase returns `CHANGES_REQUESTED` | `arbiter` when the repository binds one for that phase, preferably from a vendor independent of producer and reviewer; otherwise `human-operator` |
 | Missing human decision or authority | `blocked` with `human-operator` as next role |
 
 Do not require cross-vendor review for every task. Coordination cost must be justified by risk, uncertainty, or the value of independent judgment.
