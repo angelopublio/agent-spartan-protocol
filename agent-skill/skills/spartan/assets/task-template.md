@@ -1,5 +1,5 @@
 ---
-protocol: "1.3.3" # x-release-please-version
+protocol: "1.4.0" # x-release-please-version
 id: task-slug
 created_at: YYYY-MM-DD
 status: active
