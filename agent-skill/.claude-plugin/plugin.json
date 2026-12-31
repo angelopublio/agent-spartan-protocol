@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "spartan",
+  "displayName": "Agent Spartan Protocol",
+  "version": "1.4.0",
+  "description": "Portable human-mediated software-task handoffs through durable repository-local Markdown.",
+  "author": {
+    "name": "Angelo Publio",
+    "url": "https://github.com/angelopublio"
+  },
+  "repository": "https://github.com/angelopublio/agent-spartan-protocol",
+  "keywords": [
+    "coding-agents",
+    "handoff",
+    "protocol"
+  ]
+}
